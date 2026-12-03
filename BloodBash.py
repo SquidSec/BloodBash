@@ -12292,11 +12292,24 @@ def build_compromise_dossier(
     )
 
     props = d.get("props") or {}
+    linked_to = []
+    if str(d.get("type") or "").lower() == "gpo":
+        for source, _, edge_data in G.in_edges(oid, data=True):
+            if str((edge_data or {}).get("label") or "").lower() != "gplink":
+                continue
+            linked = G.nodes[source]
+            linked_to.append({
+                "id": source,
+                "name": linked.get("name") or source,
+                "type": linked.get("type"),
+            })
+        linked_to.sort(key=lambda item: str(item.get("name") or "").lower())
     return {
         "query": principal,
         "resolved_id": oid,
         "name": d.get("name"),
         "distinguishedname": _prop_str_ci(props, "distinguishedname"),
+        "linked_to": linked_to,
         "type": d.get("type"),
         "domain": props.get("domain") or props.get("tenantId"),
         "collections": list(props.get("_collections") or []),
@@ -12380,6 +12393,14 @@ def print_compromise_dossier(
         if n:
             table.add_row(lab, str(n))
     console.print(table)
+
+    linked_to = dossier.get("linked_to") or []
+    if linked_to:
+        console.print("\n[bold]Linked to[/bold]")
+        for linked in linked_to:
+            console.print(
+                f"  • [cyan]{linked.get('name')}[/cyan] ({linked.get('type')})"
+            )
 
     # ── Membership ──
     mem = dossier.get("membership") or {}

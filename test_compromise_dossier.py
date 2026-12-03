@@ -497,6 +497,18 @@ class TestCompromiseDossier(unittest.TestCase):
         self.assertIn("Direct impact edges", clean)
         self.assertIn("SOFT@LAB.LOCAL", clean)
 
+    def test_dossier_lists_gpo_links(self):
+        G = nx.MultiDiGraph()
+        G.add_node("GPO", name="POLICY@LAB.LOCAL", type="GPO",
+                   props={"domain": "LAB.LOCAL"}, is_azure=False)
+        G.add_node("OU", name="OU=Servers,DC=LAB,DC=LOCAL", type="OU",
+                   props={"domain": "LAB.LOCAL"}, is_azure=False)
+        G.add_edge("OU", "GPO", label="GPLink")
+        dossier = bloodbash_globals["build_compromise_dossier"](G, "POLICY@LAB.LOCAL")
+        self.assertEqual(dossier["linked_to"][0]["name"], "OU=Servers,DC=LAB,DC=LOCAL")
+        out, _ = self._capture(bloodbash_globals["print_compromise_dossier"], dossier)
+        self.assertIn("Linked to", self._strip(out))
+
     def test_well_known_membership_exposes_auth_users_rights(self):
         """Domain Users → Auth Users (synthetic) inherits GenericWrite on GPOs."""
         G = nx.MultiDiGraph()
