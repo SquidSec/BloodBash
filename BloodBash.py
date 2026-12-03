@@ -15435,7 +15435,9 @@ def main():
         mode_str = "Default (verbose summary + common checks)"
     if DEBUG:
         mode_str += " [DEBUG]"
-    print_intro_banner(mode_str)
+    # Focused dossiers already identify the target; the full ASCII banner adds noise.
+    if not (args.from_user and not args.all and mode_str.startswith("Compromise dossier")):
+        print_intro_banner(mode_str)
     if args.verbose or run_all:
         print_verbose_summary(G, args.domain)
     if args.shortest_paths or run_all or getattr(args, "deep_paths", False):
