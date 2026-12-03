@@ -14320,10 +14320,10 @@ HELP_TABLE_SECTIONS = [
             ("--path-break-top N", "How many path-break edges to show", "default: 15"),
             ("--owned a,b", "Shortest paths *to* owned principals", "inbound to foothold"),
             ("--owned-file FILE", "Line-delimited owned principal list", "merges with --owned"),
-            ("--from-user / --compromise USER", "Compromise dossier for USER (outbound)", "membership, rights, HV paths"),
-            ("--from-user-file FILE", "Line-delimited foothold list for dossiers", "merges with --from-user"),
-            ("--from-user-export [DIR]", "Export dossier + adminto_hosts lists", "default: compromise-<user>/"),
-            ("--writable-file FILE", "Import bloodyAD get writable JSON/TSV", "merge into --from-user"),
+            ("--from-principal / --compromise PRINCIPAL", "Compromise dossier for PRINCIPAL (outbound)", "membership, rights, HV paths"),
+            ("--from-principal-file FILE", "Line-delimited principal list for dossiers", "merges with --from-principal"),
+            ("--from-principal-export [DIR]", "Export dossier + adminto_hosts lists", "default: compromise-<principal>/"),
+            ("--writable-file FILE", "Import bloodyAD get writable JSON/TSV", "merge into --from-principal"),
             ("--writable-all", "Show imported writes already in SharpHound", "default: new only"),
             ("--path-from SRC", "Arbitrary path sources", "use with --path-to"),
             ("--path-to DST", "Arbitrary path targets", "use with --path-from"),
@@ -14388,14 +14388,14 @@ HELP_TABLE_SECTIONS = [
 HELP_START_HERE = [
     ("1. Day-0 triage (default)", "{prog} ./sharpout"),
     ("   same as --quick-wins", "{prog} ./sharpout --quick-wins"),
-    ("2. Just owned a user", "{prog} ./sharpout --from-user alice --from-user-export"),
+    ("2. Just owned a principal", "{prog} ./sharpout --from-principal alice --from-principal-export"),
     ("3. Full analysis", "{prog} ./sharpout --all --fast"),
 ]
 
 HELP_CHEAT_SHEET = [
     ("Default / quick wins", "{prog} DIR"),
     ("Full scan", "{prog} DIR --all --fast"),
-    ("Compromise dossier", "{prog} DIR --from-user USER --from-user-export"),
+    ("Compromise dossier", "{prog} DIR --from-principal PRINCIPAL --from-principal-export"),
     ("One domain", "{prog} DIR --quick-wins --domain CORP.LOCAL"),
     ("Built-in profile", "{prog} DIR --profile hygiene"),
     ("Interactive wizard", "{prog} DIR --wizard"),
@@ -14424,20 +14424,20 @@ HELP_EXAMPLE_SECTIONS = [
         ],
     ),
     (
-        "Examples — compromise dossier (foothold / newly owned user)",
+        "Examples — Compromise dossier (foothold / newly owned principal)",
         [
-            ("Dossier: what can alice do?", "{prog} ./sharpout --from-user alice"),
+            ("Dossier: what can alice do?", "{prog} ./sharpout --from-principal alice"),
             ("Alias --compromise", "{prog} ./sharpout --compromise alice@corp.local"),
-            ("Dossier + export pack (txt/csv/json + adminto_hosts)", "{prog} ./sharpout --from-user alice --from-user-export"),
-            ("Export to custom directory", "{prog} ./sharpout --from-user alice --from-user-export ./alice-dossier"),
-            ("Multiple footholds", "{prog} ./sharpout --from-user alice,bob,svc_backup --from-user-export ./footholds"),
-            ("Dossier + full findings table", "{prog} ./sharpout --from-user alice --all-findings"),
-            ("Dossier + domain filter", "{prog} ./sharpout --from-user alice --domain CORP.LOCAL --from-user-export"),
-            ("Dossier on sample data", "{prog} SampleSharphoundADData --from-user SCOTT --from-user-export ./scott-out --fast"),
+            ("Dossier + export pack (txt/csv/json + adminto_hosts)", "{prog} ./sharpout --from-principal alice --from-principal-export"),
+            ("Export to custom directory", "{prog} ./sharpout --from-principal alice --from-principal-export ./alice-dossier"),
+            ("Multiple footholds", "{prog} ./sharpout --from-principal alice,bob,svc_backup --from-principal-export ./footholds"),
+            ("Dossier + full findings table", "{prog} ./sharpout --from-principal alice --all-findings"),
+            ("Dossier + domain filter", "{prog} ./sharpout --from-principal alice --domain CORP.LOCAL --from-principal-export"),
+            ("Dossier on sample data", "{prog} SampleSharphoundADData --from-principal SCOTT --from-principal-export ./scott-out --fast"),
             ("Inbound paths TO owned loot (not outbound)", "{prog} ./sharpout --owned alice --owned-inventory"),
             ("Owned list from file", "{prog} ./sharpout --owned-file ./owned.txt --owned-inventory"),
-            ("Foothold dossiers from file", "{prog} ./sharpout --from-user-file ./footholds.txt --from-user-export"),
-            ("Import bloodyAD get writable", "{prog} ./sharpout --from-user alice --writable-file ./writable.json"),
+            ("Foothold dossiers from file", "{prog} ./sharpout --from-principal-file ./footholds.txt --from-principal-export"),
+            ("Import bloodyAD get writable", "{prog} ./sharpout --from-principal alice --writable-file ./writable.json"),
             ("CLI + file owned merge", "{prog} ./sharpout --owned alice --owned-file ./more-owned.txt"),
             ("Contrast: path from alice to DA", "{prog} ./sharpout --path-from alice --path-to 'domain admins'"),
         ],
@@ -14452,7 +14452,7 @@ HELP_EXAMPLE_SECTIONS = [
             ("Deep paths with hop budget", "{prog} ./sharpout --path-mode deep --path-depth 16 --max-paths 20"),
             ("Golden path: jackpot + slot machine", "{prog} ./sharpout --golden-path"),
             ("Golden path (no animation)", "{prog} ./sharpout --golden-path --no-animate"),
-            ("Golden path from foothold", "{prog} ./sharpout --golden-path --from-user alice"),
+            ("Golden path from foothold", "{prog} ./sharpout --golden-path --from-principal alice"),
             ("Busiest paths (short)", "{prog} ./sharpout --busiest-paths short --busiest-paths-top 10"),
             ("Busiest paths (all lengths)", "{prog} ./sharpout --busiest-paths all --busiest-paths-top 5"),
             ("Path-break remediation", "{prog} ./sharpout --path-break --path-break-top 20"),
@@ -14508,7 +14508,7 @@ HELP_EXAMPLE_SECTIONS = [
             ("Force rebuild cache", "{prog} ./sharpout --all --rebuild-cache"),
             ("Disable cache", "{prog} ./sharpout --all --no-cache"),
             ("Explicit SQLite path", "{prog} ./sharpout --all --db bloodbash.db"),
-            ("Re-open explicit DB if sources gone", "{prog} . --db bloodbash.db --from-user alice"),
+            ("Re-open explicit DB if sources gone", "{prog} . --db bloodbash.db --from-principal alice"),
             ("Custom cache directory", "{prog} ./sharpout --cache-dir /tmp/bb-cache --all"),
             ("Run log", "{prog} ./sharpout --all --log-file ./bloodbash.log"),
         ],
@@ -14902,6 +14902,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--from-principal-export",
         "--from-user-export",
         nargs="?",
         const="",
@@ -15392,7 +15393,7 @@ def main():
         args.privilege_inventory, args.owned_inventory, args.inventory, args.report_pack,
         args.csv_pack,
     ]):
-        mode_str = f"Compromise dossier (--from-user {args.from_user})"
+        mode_str = f"Compromise dossier (--from-principal {args.from_user})"
     elif args.all:
         mode_str = "Full attack analysis (AD + Azure) (--all"
         if args.fast:
@@ -15523,14 +15524,15 @@ def main():
         print_paths_to_owned(G, args.owned, args.domain)
     if args.from_user:
         export_root = None
-        if args.from_user_export is not None:
-            if args.from_user_export == "":
+        from_user_export = getattr(args, "from_user_export", None)
+        if from_user_export is not None:
+            if from_user_export == "":
                 # Default directory derived from first principal
                 first = args.from_user.split(",")[0].strip()
                 safe = re.sub(r"[^A-Za-z0-9._@-]+", "_", first) or "principal"
                 export_root = os.path.join(os.getcwd(), f"compromise-{safe}")
             else:
-                export_root = args.from_user_export
+                export_root = from_user_export
         writable_rows = None
         wpath = getattr(args, "writable_file", None)
         if wpath:
@@ -15551,15 +15553,15 @@ def main():
             writable_rows=writable_rows,
             writable_show_all=bool(getattr(args, "writable_all", False)),
         )
-    elif args.from_user_export is not None and not args.from_user:
+    elif getattr(args, "from_user_export", None) is not None and not args.from_user:
         console.print(
-            "[yellow]--from-user-export requires --from-user / --compromise "
-            "or --from-user-file[/yellow]"
+            "[yellow]--from-principal-export requires --from-principal / --compromise "
+            "or --from-principal-file[/yellow]"
         )
     elif getattr(args, "writable_file", None) and not args.from_user:
         console.print(
-            "[yellow]--writable-file requires --from-user / --compromise "
-            "or --from-user-file[/yellow]"
+            "[yellow]--writable-file requires --from-principal / --compromise "
+            "or --from-principal-file[/yellow]"
         )
     if args.path_from and args.path_to:
         print_arbitrary_paths(G, args.path_from, args.path_to, args.domain)
