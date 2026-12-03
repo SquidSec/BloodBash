@@ -563,7 +563,7 @@ class TestCompromiseDossier(unittest.TestCase):
             any("WS01" in r["target"] for r in rights["WriteAccountRestrictions"])
         )
 
-    def test_cli_help_mentions_from_user(self):
+    def test_cli_help_mentions_from_principal(self):
         import re
         import subprocess
         import sys
@@ -574,8 +574,8 @@ class TestCompromiseDossier(unittest.TestCase):
             capture_output=True, text=True, cwd=cwd,
         )
         self.assertEqual(short.returncode, 0)
-        self.assertIn("--from-user", short.stdout)
-        self.assertIn("--from-user-export", short.stdout)
+        self.assertIn("--from-principal", short.stdout)
+        self.assertIn("--from-principal-export", short.stdout)
         # Help examples use binary-style name, not BloodBash.py
         self.assertIn("bloodbash", short.stdout)
         self.assertNotIn("BloodBash.py", short.stdout)
@@ -585,10 +585,10 @@ class TestCompromiseDossier(unittest.TestCase):
         )
         self.assertEqual(advanced.returncode, 0)
         self.assertIn("Compromise dossier", advanced.stdout)
-        self.assertIn("Examples — compromise dossier", advanced.stdout)
+        self.assertIn("Examples — Compromise dossier", advanced.stdout)
         # Rich tables wrap commands and inject box-drawing glyphs between tokens
         advanced_flat = re.sub(r"[^\w@./'\-]+", " ", advanced.stdout)
-        self.assertIn("--from-user alice", advanced_flat)
+        self.assertIn("--from-principal alice", advanced_flat)
         self.assertIn("bloodbash", advanced.stdout)
         self.assertNotIn("BloodBash.py", advanced.stdout)
 
