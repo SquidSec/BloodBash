@@ -415,9 +415,15 @@ class TestCompromiseDossier(unittest.TestCase):
 
     def test_build_and_print_dossier(self):
         G = self._foothold_graph()
+        G.nodes["U"]["props"]["distinguishedname"] = (
+            "CN=ALICE,OU=Users,DC=LAB,DC=LOCAL"
+        )
         dossier = bloodbash_globals["build_compromise_dossier"](G, "alice")
         self.assertIsNotNone(dossier)
         self.assertEqual(dossier["name"], "ALICE@LAB.LOCAL")
+        self.assertEqual(
+            dossier["distinguishedname"], "CN=ALICE,OU=Users,DC=LAB,DC=LOCAL"
+        )
         self.assertGreaterEqual(dossier["counts"]["effective_groups"], 3)
         self.assertGreaterEqual(dossier["counts"].get("AdminTo", 0), 1)
         self.assertGreaterEqual(dossier["counts"].get("CanRDP", 0), 1)
@@ -426,6 +432,9 @@ class TestCompromiseDossier(unittest.TestCase):
         clean = self._strip(out)
         self.assertIn("Compromise Dossier", clean)
         self.assertIn("Capability summary", clean)
+        self.assertIn(
+            "Distinguished Name: CN=ALICE,OU=Users,DC=LAB,DC=LOCAL", clean
+        )
         self.assertIn("Direct group membership", clean)
         self.assertIn("Outbound rights", clean)
         self.assertIn("Attack paths to high-value", clean)
