@@ -10614,7 +10614,7 @@ def run_setup_wizard(args):
         "\n[bold]Mode[/bold]\n"
         "  [cyan]1[/cyan]  Quick wins — day-0 triage (recommended)\n"
         "  [cyan]2[/cyan]  Full analysis (--all --fast)\n"
-        "  [cyan]3[/cyan]  Compromise dossier (--from-user)\n"
+        "  [cyan]3[/cyan]  Compromise dossier (--from-principal)\n"
         "  [cyan]4[/cyan]  Profile: hygiene\n"
         "  [cyan]5[/cyan]  Profile: adcs-heavy\n"
         "  [cyan]6[/cyan]  Profile: quick-wins\n"
@@ -10673,12 +10673,12 @@ def print_approachability_footer(*, auto_default: bool = False) -> None:
     if auto_default:
         console.print(
             "[dim]Tip: default is quick-wins triage. "
-            "Full scan: [cyan]--all[/cyan] · foothold: [cyan]--from-user USER[/cyan] · "
+            "Full scan: [cyan]--all[/cyan] · foothold: [cyan]--from-principal PRINCIPAL[/cyan] · "
             "all flags: [cyan]--help-advanced[/cyan][/dim]"
         )
     else:
         console.print(
-            "[dim]Tip: foothold → [cyan]--from-user USER[/cyan] · "
+            "[dim]Tip: foothold → [cyan]--from-principal PRINCIPAL[/cyan] · "
             "triage → [cyan]--quick-wins[/cyan] · "
             "all flags → [cyan]--help-advanced[/cyan][/dim]"
         )
@@ -14623,7 +14623,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
         console.print()
 
         console.print(
-            "[dim]Foothold? [cyan]--from-user USER[/cyan] (outbound dossier). "
+            "[dim]Foothold? [cyan]--from-principal PRINCIPAL[/cyan] (outbound dossier). "
             "[cyan]--owned[/cyan] is inbound paths *to* a principal.\n"
             f"All flags + every example: [cyan]{prog} --help-advanced[/cyan]  ·  "
             f"Cookbook: docs/cookbook.md[/dim]"
@@ -14637,7 +14637,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
     console.print(
         "[dim]Bare directory (no check flags) runs [cyan]--quick-wins[/cyan] triage. "
         "Use [cyan]--all[/cyan] for every module.\n"
-        "Engagement foothold? [cyan]--from-user USER[/cyan] (outbound dossier). "
+        "Engagement foothold? [cyan]--from-principal PRINCIPAL[/cyan] (outbound dossier). "
         "[cyan]--owned[/cyan] is inbound paths *to* a principal.[/dim]\n"
     )
 
@@ -14674,7 +14674,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
         console.print()
 
     console.print(
-        "[dim]Tip: --from-user = what the foothold can do (outbound). "
+        "[dim]Tip: --from-principal = what the foothold can do (outbound). "
         "--owned = who can reach that principal (inbound).[/dim]"
     )
     console.print(
@@ -14908,21 +14908,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--from-principal",
         "--from-user",
         "--compromise",
         dest="from_user",
-        metavar="USER",
+        metavar="PRINCIPAL",
         help=(
-            "Compromise dossier for USER (outbound): membership, nested groups, "
+            "Compromise dossier for PRINCIPAL (outbound): membership, nested groups, "
             "AdminTo/RDP/ACL counts, paths to high-value. Comma-separated for multiple."
         ),
     )
     parser.add_argument(
+        "--from-principal-file",
         "--from-user-file",
         metavar="FILE",
         help=(
             "Line-delimited file of foothold principals for compromise dossiers "
-            "(one name per line; # comments ok). Merged with --from-user if both are set."
+            "(one name per line; # comments ok). Merged with --from-principal if both are set."
         ),
     )
     parser.add_argument(
