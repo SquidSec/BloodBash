@@ -12296,6 +12296,7 @@ def build_compromise_dossier(
         "query": principal,
         "resolved_id": oid,
         "name": d.get("name"),
+        "distinguishedname": _prop_str_ci(props, "distinguishedname"),
         "type": d.get("type"),
         "domain": props.get("domain") or props.get("tenantId"),
         "collections": list(props.get("_collections") or []),
@@ -12329,6 +12330,10 @@ def print_compromise_dossier(
     console.print(
         f"[bold cyan]{name}[/bold cyan]  ({dossier.get('type')})  "
         f"[dim]id={dossier.get('resolved_id')} domain={dossier.get('domain')}[/dim]"
+    )
+    console.print(
+        f"[dim]Distinguished Name:[/dim] "
+        f"[cyan]{dossier.get('distinguishedname') or '(unknown)'}[/cyan]"
     )
     collections = [c for c in (dossier.get("collections") or []) if c]
     if collections:
