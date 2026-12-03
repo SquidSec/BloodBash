@@ -563,7 +563,7 @@ class TestCompromiseDossier(unittest.TestCase):
             any("WS01" in r["target"] for r in rights["WriteAccountRestrictions"])
         )
 
-    def test_cli_help_mentions_from_user(self):
+    def test_cli_help_mentions_from_principal(self):
         import re
         import subprocess
         import sys
@@ -574,7 +574,7 @@ class TestCompromiseDossier(unittest.TestCase):
             capture_output=True, text=True, cwd=cwd,
         )
         self.assertEqual(short.returncode, 0)
-        self.assertIn("--from-user", short.stdout)
+        self.assertIn("--from-principal", short.stdout)
         self.assertIn("--from-user-export", short.stdout)
         # Help examples use binary-style name, not BloodBash.py
         self.assertIn("bloodbash", short.stdout)
