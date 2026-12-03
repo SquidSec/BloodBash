@@ -10614,7 +10614,7 @@ def run_setup_wizard(args):
         "\n[bold]Mode[/bold]\n"
         "  [cyan]1[/cyan]  Quick wins — day-0 triage (recommended)\n"
         "  [cyan]2[/cyan]  Full analysis (--all --fast)\n"
-        "  [cyan]3[/cyan]  Compromise dossier (--from-user)\n"
+        "  [cyan]3[/cyan]  Compromise dossier (--from-principal)\n"
         "  [cyan]4[/cyan]  Profile: hygiene\n"
         "  [cyan]5[/cyan]  Profile: adcs-heavy\n"
         "  [cyan]6[/cyan]  Profile: quick-wins\n"
@@ -10673,12 +10673,12 @@ def print_approachability_footer(*, auto_default: bool = False) -> None:
     if auto_default:
         console.print(
             "[dim]Tip: default is quick-wins triage. "
-            "Full scan: [cyan]--all[/cyan] · foothold: [cyan]--from-user USER[/cyan] · "
+            "Full scan: [cyan]--all[/cyan] · foothold: [cyan]--from-principal PRINCIPAL[/cyan] · "
             "all flags: [cyan]--help-advanced[/cyan][/dim]"
         )
     else:
         console.print(
-            "[dim]Tip: foothold → [cyan]--from-user USER[/cyan] · "
+            "[dim]Tip: foothold → [cyan]--from-principal PRINCIPAL[/cyan] · "
             "triage → [cyan]--quick-wins[/cyan] · "
             "all flags → [cyan]--help-advanced[/cyan][/dim]"
         )
@@ -12292,10 +12292,24 @@ def build_compromise_dossier(
     )
 
     props = d.get("props") or {}
+    linked_to = []
+    if str(d.get("type") or "").lower() == "gpo":
+        for source, _, edge_data in G.in_edges(oid, data=True):
+            if str((edge_data or {}).get("label") or "").lower() != "gplink":
+                continue
+            linked = G.nodes[source]
+            linked_to.append({
+                "id": source,
+                "name": linked.get("name") or source,
+                "type": linked.get("type"),
+            })
+        linked_to.sort(key=lambda item: str(item.get("name") or "").lower())
     return {
         "query": principal,
         "resolved_id": oid,
         "name": d.get("name"),
+        "distinguishedname": _prop_str_ci(props, "distinguishedname"),
+        "linked_to": linked_to,
         "type": d.get("type"),
         "domain": props.get("domain") or props.get("tenantId"),
         "collections": list(props.get("_collections") or []),
@@ -12329,6 +12343,10 @@ def print_compromise_dossier(
     console.print(
         f"[bold cyan]{name}[/bold cyan]  ({dossier.get('type')})  "
         f"[dim]id={dossier.get('resolved_id')} domain={dossier.get('domain')}[/dim]"
+    )
+    console.print(
+        f"[dim]Distinguished Name:[/dim] "
+        f"[cyan]{dossier.get('distinguishedname') or '(unknown)'}[/cyan]"
     )
     collections = [c for c in (dossier.get("collections") or []) if c]
     if collections:
@@ -12375,6 +12393,14 @@ def print_compromise_dossier(
         if n:
             table.add_row(lab, str(n))
     console.print(table)
+
+    linked_to = dossier.get("linked_to") or []
+    if linked_to:
+        console.print("\n[bold]Linked to[/bold]")
+        for linked in linked_to:
+            console.print(
+                f"  • [cyan]{linked.get('name')}[/cyan] ({linked.get('type')})"
+            )
 
     # ── Membership ──
     mem = dossier.get("membership") or {}
@@ -14597,7 +14623,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
         console.print()
 
         console.print(
-            "[dim]Foothold? [cyan]--from-user USER[/cyan] (outbound dossier). "
+            "[dim]Foothold? [cyan]--from-principal PRINCIPAL[/cyan] (outbound dossier). "
             "[cyan]--owned[/cyan] is inbound paths *to* a principal.\n"
             f"All flags + every example: [cyan]{prog} --help-advanced[/cyan]  ·  "
             f"Cookbook: docs/cookbook.md[/dim]"
@@ -14611,7 +14637,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
     console.print(
         "[dim]Bare directory (no check flags) runs [cyan]--quick-wins[/cyan] triage. "
         "Use [cyan]--all[/cyan] for every module.\n"
-        "Engagement foothold? [cyan]--from-user USER[/cyan] (outbound dossier). "
+        "Engagement foothold? [cyan]--from-principal PRINCIPAL[/cyan] (outbound dossier). "
         "[cyan]--owned[/cyan] is inbound paths *to* a principal.[/dim]\n"
     )
 
@@ -14648,7 +14674,7 @@ def print_structured_help(prog: Optional[str] = None, advanced: bool = False) ->
         console.print()
 
     console.print(
-        "[dim]Tip: --from-user = what the foothold can do (outbound). "
+        "[dim]Tip: --from-principal = what the foothold can do (outbound). "
         "--owned = who can reach that principal (inbound).[/dim]"
     )
     console.print(
@@ -14882,21 +14908,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--from-principal",
         "--from-user",
         "--compromise",
         dest="from_user",
-        metavar="USER",
+        metavar="PRINCIPAL",
         help=(
-            "Compromise dossier for USER (outbound): membership, nested groups, "
+            "Compromise dossier for PRINCIPAL (outbound): membership, nested groups, "
             "AdminTo/RDP/ACL counts, paths to high-value. Comma-separated for multiple."
         ),
     )
     parser.add_argument(
+        "--from-principal-file",
         "--from-user-file",
         metavar="FILE",
         help=(
             "Line-delimited file of foothold principals for compromise dossiers "
-            "(one name per line; # comments ok). Merged with --from-user if both are set."
+            "(one name per line; # comments ok). Merged with --from-principal if both are set."
         ),
     )
     parser.add_argument(
@@ -15407,7 +15435,9 @@ def main():
         mode_str = "Default (verbose summary + common checks)"
     if DEBUG:
         mode_str += " [DEBUG]"
-    print_intro_banner(mode_str)
+    # Focused dossiers already identify the target; the full ASCII banner adds noise.
+    if not (args.from_user and not args.all and mode_str.startswith("Compromise dossier")):
+        print_intro_banner(mode_str)
     if args.verbose or run_all:
         print_verbose_summary(G, args.domain)
     if args.shortest_paths or run_all or getattr(args, "deep_paths", False):

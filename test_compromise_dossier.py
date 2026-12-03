@@ -415,9 +415,15 @@ class TestCompromiseDossier(unittest.TestCase):
 
     def test_build_and_print_dossier(self):
         G = self._foothold_graph()
+        G.nodes["U"]["props"]["distinguishedname"] = (
+            "CN=ALICE,OU=Users,DC=LAB,DC=LOCAL"
+        )
         dossier = bloodbash_globals["build_compromise_dossier"](G, "alice")
         self.assertIsNotNone(dossier)
         self.assertEqual(dossier["name"], "ALICE@LAB.LOCAL")
+        self.assertEqual(
+            dossier["distinguishedname"], "CN=ALICE,OU=Users,DC=LAB,DC=LOCAL"
+        )
         self.assertGreaterEqual(dossier["counts"]["effective_groups"], 3)
         self.assertGreaterEqual(dossier["counts"].get("AdminTo", 0), 1)
         self.assertGreaterEqual(dossier["counts"].get("CanRDP", 0), 1)
@@ -426,6 +432,9 @@ class TestCompromiseDossier(unittest.TestCase):
         clean = self._strip(out)
         self.assertIn("Compromise Dossier", clean)
         self.assertIn("Capability summary", clean)
+        self.assertIn(
+            "Distinguished Name: CN=ALICE,OU=Users,DC=LAB,DC=LOCAL", clean
+        )
         self.assertIn("Direct group membership", clean)
         self.assertIn("Outbound rights", clean)
         self.assertIn("Attack paths to high-value", clean)
@@ -487,6 +496,18 @@ class TestCompromiseDossier(unittest.TestCase):
         clean = self._strip(out)
         self.assertIn("Direct impact edges", clean)
         self.assertIn("SOFT@LAB.LOCAL", clean)
+
+    def test_dossier_lists_gpo_links(self):
+        G = nx.MultiDiGraph()
+        G.add_node("GPO", name="POLICY@LAB.LOCAL", type="GPO",
+                   props={"domain": "LAB.LOCAL"}, is_azure=False)
+        G.add_node("OU", name="OU=Servers,DC=LAB,DC=LOCAL", type="OU",
+                   props={"domain": "LAB.LOCAL"}, is_azure=False)
+        G.add_edge("OU", "GPO", label="GPLink")
+        dossier = bloodbash_globals["build_compromise_dossier"](G, "POLICY@LAB.LOCAL")
+        self.assertEqual(dossier["linked_to"][0]["name"], "OU=Servers,DC=LAB,DC=LOCAL")
+        out, _ = self._capture(bloodbash_globals["print_compromise_dossier"], dossier)
+        self.assertIn("Linked to", self._strip(out))
 
     def test_well_known_membership_exposes_auth_users_rights(self):
         """Domain Users → Auth Users (synthetic) inherits GenericWrite on GPOs."""
@@ -563,7 +584,7 @@ class TestCompromiseDossier(unittest.TestCase):
             any("WS01" in r["target"] for r in rights["WriteAccountRestrictions"])
         )
 
-    def test_cli_help_mentions_from_user(self):
+    def test_cli_help_mentions_from_principal(self):
         import re
         import subprocess
         import sys
@@ -574,7 +595,7 @@ class TestCompromiseDossier(unittest.TestCase):
             capture_output=True, text=True, cwd=cwd,
         )
         self.assertEqual(short.returncode, 0)
-        self.assertIn("--from-user", short.stdout)
+        self.assertIn("--from-principal", short.stdout)
         self.assertIn("--from-user-export", short.stdout)
         # Help examples use binary-style name, not BloodBash.py
         self.assertIn("bloodbash", short.stdout)
